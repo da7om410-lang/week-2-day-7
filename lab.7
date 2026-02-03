@@ -2,32 +2,35 @@ import pandas as pd
 
 def fit_imputer(train_df, num_cols, cat_cols):
     params = {
-        "num": {},
-        "cat": {}
+        "num_medians": {},
+        "cat_modes": {},
+        "num_cols": num_cols,
+        "cat_cols": cat_cols,
     }
 
     for c in num_cols:
-        params["num"][c] = train_df[c].median()
+        params["num_medians"][c] = train_df[c].median()
 
     for c in cat_cols:
-        params["cat"][c] = train_df[c].mode(dropna=True)[0]
+        params["cat_modes"][c] = train_df[c].mode(dropna=True)[0]
 
     return params
 
+
 def transform_imputer(df, params, add_indicators=True):
-    df = df.copy()
+    df_out = df.copy()
 
-    for c, val in params["num"].items():
+    for c in params["num_cols"]:
         if add_indicators:
-            df[f"{c}_missing"] = df[c].isna().astype(int)
-        df[c] = df[c].fillna(val)
+            df_out[c + "_missing"] = df_out[c].isna().astype(int)
+        df_out[c] = df_out[c].fillna(params["num_medians"][c])
 
-    for c, val in params["cat"].items():
+    for c in params["cat_cols"]:
         if add_indicators:
-            df[f"{c}_missing"] = df[c].isna().astype(int)
-        df[c] = df[c].fillna(val)
+            df_out[c + "_missing"] = df_out[c].isna().astype(int)
+        df_out[c] = df_out[c].fillna(params["cat_modes"][c])
 
-    return df
+    return df_out
 
 train = pd.DataFrame({
     "age": [25, None, 40, 33],
@@ -44,16 +47,12 @@ cat_cols = ["city"]
 
 params = fit_imputer(train, num_cols, cat_cols)
 
-train_imputed_with_ind = transform_imputer(train, params, add_indicators=True)
-test_imputed_with_ind  = transform_imputer(test, params, add_indicators=True)
+test_with_ind = transform_imputer(test, params, add_indicators=True)
 
-train_imputed_no_ind = transform_imputer(train, params, add_indicators=False)
+test_no_ind = transform_imputer(test, params, add_indicators=False)
 
-print("=== Train with indicators ===")
-print(train_imputed_with_ind)
+print("=== With indicators ===")
+print(test_with_ind)
 
-print("\n=== Test with indicators ===")
-print(test_imputed_with_ind)
-
-print("\n=== Train without indicators ===")
-print(train_imputed_no_ind)
+print("\n=== Without indicators ===")
+print(test_no_ind)
